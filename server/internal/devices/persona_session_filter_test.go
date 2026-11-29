@@ -4,6 +4,7 @@ import (
 	"context"
 	"testing"
 
+	"github.com/nwverse/persona/server/internal/devicewire"
 	"github.com/nwverse/persona/server/internal/nodeproto"
 )
 
@@ -26,11 +27,10 @@ func TestPersonaSessionFilterOverridesAllMachineDefaults(t *testing.T) {
 		m.info.Protocol = nodeproto.Version
 		m.info.Capabilities = []string{nodeproto.PersonaStartedSessionsOnly}
 		m.mu.Unlock()
-		on, off := true, false
-		d.cfg.PersonaSessionFilter = &on
+		d.cfg.PersonaSessionFilter = devicewire.PersonaSessionFilterOn
 		m.applyPersonaSessionFilter(t.Context())
 		m.configureNode(t.Context(), m.peer, nil, true)
-		d.cfg.PersonaSessionFilter = &off
+		d.cfg.PersonaSessionFilter = devicewire.PersonaSessionFilterOff
 		m.applyPersonaSessionFilter(t.Context())
 		f.mu.Lock()
 		const key = "persona_started_sessions_only"

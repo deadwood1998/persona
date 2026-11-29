@@ -4,22 +4,20 @@ import (
 	"context"
 	"time"
 
+	"github.com/nwverse/persona/server/internal/devicewire"
 	"github.com/nwverse/persona/server/internal/nodeproto"
 	"github.com/nwverse/persona/server/internal/rpc"
 )
 
-func personaFilterChanged(a, b *bool) bool {
-	if a == nil || b == nil {
-		return a != b
-	}
-	return *a != *b
-}
-
 func (m *Machine) personaSessionFilter() bool {
-	if on := m.d.config().PersonaSessionFilter; on != nil {
-		return *on
+	switch m.d.config().PersonaSessionFilter {
+	case devicewire.PersonaSessionFilterOn:
+		return true
+	case devicewire.PersonaSessionFilterOff:
+		return false
+	default:
+		return m.cfg.PersonaStartedSessionsOnly
 	}
-	return m.cfg.PersonaStartedSessionsOnly
 }
 
 func (m *Machine) olderPersonaStarts(ctx context.Context) ([]string, error) {
@@ -43,7 +41,7 @@ func (m *Machine) configureWithPersonaSessionFilter(ctx context.Context, peer *r
 	} else if on {
 		m.d.logf("[%s] update the node to show only sessions started by Persona", m.cfg.ID)
 	}
-	_ = peer.Call(ctx, "node.configure", params, nil)
+	_ = peer.Call(ctx, nodeproto.MethodConfigure, params, nil)
 }
 
 func (m *Machine) applyPersonaSessionFilter(ctx context.Context) {
@@ -68,7 +66,7 @@ func (m *Machine) applyPersonaSessionFilter(ctx context.Context) {
 		}
 		params["older_persona_starts"] = ids
 	}
-	if err := peer.Call(ctx, "node.configure", params, nil); err != nil {
+	if err := peer.Call(ctx, nodeproto.MethodConfigure, params, nil); err != nil {
 		m.d.logf("[%s] apply Persona session filter: %v", m.cfg.ID, err)
 	}
 }

@@ -75,8 +75,8 @@ Session state carries optional `external_resume` and `launch_transcript` provena
 window. Enabling the option on a connected node includes that list in the partial `node.configure` update.
 `GET` and `PUT /api/v1/machines/persona-session-filter` return `{on, configured}`. `PUT` accepts `{on}` from a
 full-credential device and saves one override for all of the hub's computers. The hub sends the optional
-`persona_session_filter` boolean to each manager in the hello and `devices.config`. Omission keeps the machines'
-file defaults. A client hides the control when the route is absent.
+`persona_session_filter_mode` value (`on` or `off`) to each manager in the hello and `devices.config`. Omission
+and unknown modes keep the machines' file defaults. A client hides the control when the route is absent.
 
 ### Agent tab naming (#15387)
 

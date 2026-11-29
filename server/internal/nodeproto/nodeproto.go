@@ -15,6 +15,9 @@ const (
 	CodeRestarting  = "node_restarting"
 )
 
+// MethodConfigure hands startup settings or a partial update to the node.
+const MethodConfigure = "node.configure"
+
 // RPCReadLimit is the inbound message budget on both ends of an established node RPC connection.
 // Whole snapshots can exceed 64 MiB even on a link that splits them into small frames.
 const RPCReadLimit = 128 << 20

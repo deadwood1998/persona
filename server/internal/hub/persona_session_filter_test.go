@@ -3,6 +3,8 @@ package hub
 import (
 	"net/http"
 	"testing"
+
+	"github.com/nwverse/persona/server/internal/devicewire"
 )
 
 func TestPersonaSessionFilterIsHandedToEveryManager(t *testing.T) {
@@ -25,8 +27,8 @@ func TestPersonaSessionFilterIsHandedToEveryManager(t *testing.T) {
 		}
 		for _, id := range []string{devicesOwner, "m-secondary"} {
 			value := h.devicesConfigFor(id).PersonaSessionFilter
-			if value == nil || *value != choice.on {
-				t.Errorf("manager %s filter = %v, want %t", id, value, choice.on)
+			if want := devicewire.PersonaSessionFilterOf(choice.on); value != want {
+				t.Errorf("manager %s filter = %q, want %q", id, value, want)
 			}
 		}
 	}

@@ -4,21 +4,23 @@ import (
 	"context"
 	"net/http"
 
+	"github.com/nwverse/persona/server/internal/devicewire"
 	"github.com/nwverse/persona/server/internal/i18n"
+	"github.com/nwverse/persona/server/internal/proto"
 )
 
 const personaSessionFilterKey = "agents.persona_started_sessions_only"
 
-func (h *Hub) personaSessionFilter(ctx context.Context) (*bool, error) {
+func (h *Hub) personaSessionFilter(ctx context.Context) (devicewire.PersonaSessionFilter, error) {
 	if h.store == nil {
-		return nil, nil
+		return devicewire.PersonaSessionFilterDefault, nil
 	}
 	var on bool
 	found, err := h.store.Setting(ctx, personaSessionFilterKey, &on)
 	if !found || err != nil {
-		return nil, err
+		return devicewire.PersonaSessionFilterDefault, err
 	}
-	return &on, nil
+	return devicewire.PersonaSessionFilterOf(on), nil
 }
 
 type personaSessionFilterState struct {
@@ -32,12 +34,14 @@ func (h *Hub) personaSessionFilterRoutes(api *http.ServeMux) {
 }
 
 func (h *Hub) getPersonaSessionFilter(w http.ResponseWriter, r *http.Request) {
-	on, err := h.personaSessionFilter(r.Context())
+	mode, err := h.personaSessionFilter(r.Context())
 	if err != nil {
 		writeErr(w, http.StatusInternalServerError, i18n.Err("http-status.internal"))
 		return
 	}
-	writeJSON(w, personaSessionFilterState{On: on != nil && *on, Configured: on != nil})
+	writeJSON(w, personaSessionFilterState{
+		On: mode == devicewire.PersonaSessionFilterOn, Configured: mode != devicewire.PersonaSessionFilterDefault,
+	})
 }
 
 func (h *Hub) putPersonaSessionFilter(w http.ResponseWriter, r *http.Request) {
@@ -61,6 +65,6 @@ func (h *Hub) putPersonaSessionFilter(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	h.devicesConfigChanged()
-	h.broadcast(map[string]any{"type": "persona_session_filter"})
+	h.broadcastAgentPreferenceEvent(proto.PersonaSessionFilterEventType)
 	writeJSON(w, personaSessionFilterState{On: *in.On, Configured: true})
 }

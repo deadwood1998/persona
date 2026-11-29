@@ -350,7 +350,7 @@ func (d *Devices) Configure(cfg devicewire.Config) {
 	// (attentionFor: pending, machines[].trust, a member's records), an empty one otherwise. A computer that has
 	// the latest gets nothing.
 	d.spreadAttention()
-	if personaFilterChanged(old.PersonaSessionFilter, cfg.PersonaSessionFilter) && ctx != nil {
+	if old.PersonaSessionFilter != cfg.PersonaSessionFilter && ctx != nil {
 		for _, m := range d.machinesNow() {
 			go m.applyPersonaSessionFilter(ctx)
 		}
