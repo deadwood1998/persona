@@ -888,6 +888,12 @@ func (n *Node) canPublishSessionList() bool {
 	return !n.sessionListingPending.Load() && (!n.personaStartedSessionsOnly.Load() || !n.state.isLoading())
 }
 
+func (n *Node) sessionConfigReceived() {
+	if n.sessionListingPending.Swap(false) && n.sessionConfigReady != nil {
+		close(n.sessionConfigReady)
+	}
+}
+
 // visibleSessions is the list sent to the manager. Keep the full inventory for node operations such as update safety.
 func (n *Node) visibleSessions(list []proto.Session) []proto.Session {
 	if !n.personaStartedSessionsOnly.Load() {

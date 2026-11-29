@@ -72,7 +72,11 @@ to sessions started by Persona. The full configuration resets an omitted value t
 the current value. An older node continues to list all discovered sessions until upgraded.
 Session state carries optional `external_resume` and `launch_transcript` provenance. When the filter is enabled,
 `state.load` also returns `older_persona_starts`, a list of session and transcript IDs outside the full session-state
-window. Nodes use the provenance they receive. Both the manager and node need this version to recognize all three fields.
+window. Enabling the option on a connected node includes that list in the partial `node.configure` update.
+`GET` and `PUT /api/v1/machines/persona-session-filter` return `{on, configured}`. `PUT` accepts `{on}` from a
+full-credential device and saves one override for all of the hub's computers. The hub sends the optional
+`persona_session_filter` boolean to each manager in the hello and `devices.config`. Omission keeps the machines'
+file defaults. A client hides the control when the route is absent.
 
 ### Agent tab naming (#15387)
 

@@ -1,7 +1,9 @@
 package node
 
 import (
+	"context"
 	"encoding/json"
+	"errors"
 	"os"
 	"path/filepath"
 	"slices"
@@ -134,7 +136,13 @@ func TestPersonaStartedSessionsWaitForInitialConfiguration(t *testing.T) {
 		}
 		t.Run(name, func(t *testing.T) {
 			n, hub := runtimeNode(t)
+			n.sessionConfigReady = make(chan struct{})
 			n.sessionListingPending.Store(true)
+			ctx, cancel := context.WithCancel(t.Context())
+			cancel()
+			if _, err := n.sessionsHistory(ctx, json.RawMessage(`{"since":"2026-01-01T00:00:00Z"}`)); !errors.Is(err, context.Canceled) {
+				t.Fatalf("History answered before the first configuration: %v", err)
+			}
 			runtime := dialRuntime(t, n, dshHello())
 			const local, owned = "local-session", "persona-session"
 			if err := runtime.peer.Notify("runtime.sessions", map[string]any{"sessions": []proto.Session{

@@ -134,6 +134,7 @@ type Node struct {
 
 	personaStartedSessionsOnly atomic.Bool
 	sessionListingPending      atomic.Bool
+	sessionConfigReady         chan struct{} // closed once this connection receives its initial session policy
 	// Program is what bin is (nodeproto.ProgramPersonad / ProgramPersonaNode), for node.info; "" says nothing.
 	Program string
 	// Edition is the edition bin was built as (nodeproto.EditionFull when nothing says), for node.info.
@@ -593,6 +594,7 @@ func (n *Node) Serve(ctx context.Context, r io.Reader, w io.Writer) error {
 		n.logger.Printf("write claude config: %v", err)
 	}
 	n.ensureAgyHooks() // agyhooks.go
+	n.sessionConfigReady = make(chan struct{})
 	n.sessionListingPending.Store(true)
 	n.peer = rpc.New("n", w)
 	n.peer.ReadLimit = nodeproto.RPCReadLimit
@@ -1527,6 +1529,8 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 			Botmux *bool `json:"botmux"`
 			// PersonaStartedSessionsOnly is optional in a partial update; a full handoff without it resets to off.
 			PersonaStartedSessionsOnly *bool `json:"persona_started_sessions_only"`
+			// A live enable carries the provenance that state.load omitted while the filter was off.
+			OlderPersonaStarts []string `json:"older_persona_starts"`
 			// ClaudeStartDir: the CLAUDE_CONFIG_DIR plain `claude` starts with (hub.json machines[].claude_start_dir);
 			// nil (an older hub) leaves it as it is, "" clears it.
 			ClaudeStartDir *string `json:"claude_start_dir"`
@@ -1599,9 +1603,6 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 		if c.Keep != nil {
 			n.setKept(*c.Keep)
 		}
-		if c.PersonaStartedSessionsOnly != nil || c.MachineID != "" {
-			n.personaStartedSessionsOnly.Store(c.PersonaStartedSessionsOnly != nil && *c.PersonaStartedSessionsOnly)
-		}
 		if c.Botmux != nil {
 			n.useBotmux(*c.Botmux, false)
 		}
@@ -1645,8 +1646,18 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 		if c.PendingInteractionSessions != nil {
 			n.setPendingInteractionSessions(*c.PendingInteractionSessions)
 		}
+		if c.PersonaStartedSessionsOnly != nil || c.MachineID != "" {
+			on := c.PersonaStartedSessionsOnly != nil && *c.PersonaStartedSessionsOnly
+			if len(c.OlderPersonaStarts) > 0 {
+				n.state.rememberOlderStarts(c.OlderPersonaStarts)
+				forgetOfflineScan()
+			}
+			if before := n.personaStartedSessionsOnly.Swap(on); c.MachineID == "" && before != on {
+				n.notifySessionsSoon()
+			}
+		}
 		if c.MachineID != "" {
-			n.sessionListingPending.Store(false)
+			n.sessionConfigReceived()
 		}
 		return map[string]any{"claude_dirs": n.claudeConfigDirs()}, nil
 	case "usage.windows": // subscription rate-limit windows collected on this computer (usagewindows.go, #2432)
@@ -1795,10 +1806,10 @@ func (n *Node) handleMethod(ctx context.Context, method string, params json.RawM
 		if handoff.UpdateHandoff != nil {
 			n.reload.SetHeadlessPaused(*handoff.UpdateHandoff)
 		}
-		n.sessionListingPending.Store(false) // an older manager can list without sending node.configure
-		n.configured()                       // a hub that lists without engine.use keeps herdr (engine.go)
-		n.useBotmux(true, true)              // and one that lists without saying botmux keeps it, as before (hostbotmux.go)
-		n.sent.answering(ctx)                // the manager may take this list as its own: the next push goes whatever it is
+		n.sessionConfigReceived() // an older manager can list without sending node.configure
+		n.configured()            // a hub that lists without engine.use keeps herdr (engine.go)
+		n.useBotmux(true, true)   // and one that lists without saying botmux keeps it, as before (hostbotmux.go)
+		n.sent.answering(ctx)     // the manager may take this list as its own: the next push goes whatever it is
 		if n.personaStartedSessionsOnly.Load() {
 			if err := n.state.loaded(ctx); err != nil {
 				return nil, err

@@ -101,6 +101,13 @@ func (h *Hub) devicesConfigFor(id string) devicewire.Config {
 			out.Pending = append(out.Pending, mid)
 		}
 	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Second)
+	defer cancel()
+	if on, err := h.personaSessionFilter(ctx); err == nil {
+		out.PersonaSessionFilter = on
+	} else {
+		h.logf("read Persona session filter: %v", err)
+	}
 	return out
 }
 

@@ -55,6 +55,15 @@ func (n *Node) sessionsHistory(ctx context.Context, raw json.RawMessage) (sessio
 	}
 	after, _ := sessionhistory.DecodeCursor(q.Cursor) // Parse checked it
 	wants := func(source string) bool { return p.Source == "" || p.Source == source }
+	// Warm startup can serve History before this connection's full node.configure reaches the node.
+	if n.sessionListingPending.Load() && n.sessionConfigReady != nil {
+		select {
+		case <-n.sessionConfigReady:
+		case <-ctx.Done():
+			var empty sessionhistory.Answer
+			return empty, ctx.Err()
+		}
+	}
 	ownedOnly := n.personaStartedSessionsOnly.Load()
 	if ownedOnly {
 		if err := n.state.loaded(ctx); err != nil {

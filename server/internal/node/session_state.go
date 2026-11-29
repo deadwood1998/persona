@@ -489,9 +489,15 @@ func (s *stateFile) indexStartAlias(id, transcript string) {
 }
 
 func (s *stateFile) rememberOlderStarts(ids []string) {
+	if len(ids) == 0 {
+		return
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.olderStarts = make(map[string]bool, len(ids))
+	// A state load that began before a live enable can arrive after its compact provenance.
+	if s.olderStarts == nil {
+		s.olderStarts = make(map[string]bool, len(ids))
+	}
 	for _, id := range ids {
 		if !isCodexWaitID(id) {
 			s.olderStarts[id] = true
