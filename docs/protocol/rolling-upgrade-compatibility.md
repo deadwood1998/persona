@@ -64,6 +64,13 @@
 | Projection `credentials_read_only` and `subscription_alert` | Older clients can ignore both optional fields. The existing `edit: settings` value keeps bot controls available for file-managed credentials. With an older assistant, use its reported `edit` and use the returned availability for the catalog status. |
 | Admin extension assistant selector | An absent `X-Persona-Manager` header and `manager` query parameter keep the existing default-assistant behavior. Valid selectors use the existing manager roster and header precedence. The hub rejects an invalid or unknown selected assistant before forwarding. |
 
+### Sessions started by Persona
+
+A manager sends the boolean `persona_started_sessions_only` in `node.configure` only to nodes that announce the
+capability of the same name. When true, the node filters `sessions.list`, `sessions.changed`, and `sessions.history`
+to sessions started by Persona. The full configuration resets an omitted value to false. Partial updates retain
+the current value. An older node continues to list all discovered sessions until upgraded.
+
 ### Agent tab naming (#15387)
 
 | Pair | What happens |

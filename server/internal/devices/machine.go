@@ -55,6 +55,8 @@ type MachineConfig struct {
 	HerdrAutostart   *bool    `json:"herdr_autostart,omitempty"`
 	HerdrAutoinstall bool     `json:"herdr_autoinstall,omitempty"`
 	ClaudeStartDir   string   `json:"claude_start_dir,omitempty"`
+
+	PersonaStartedSessionsOnly bool `json:"persona_started_sessions_only,omitempty"`
 	// InboxDir is the receive folder transfers put files in (hub/config.go, docs/protocol/file-transfer.md).
 	InboxDir string `json:"inbox_dir,omitempty"`
 	// ClaudeGlobalHooks: the node puts report-only hooks into its default claude config directory (hub/config.go).

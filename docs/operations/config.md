@@ -307,6 +307,11 @@ The sections that are a manager's (whose assistant it is, `ai`, `agents`, `inbox
 - `machines[].botmux` (optional): false means this computer's node neither lists botmux sessions nor runs botmux (no `botmux observe`, `botmux dashboard current`);
   omitted means the old behavior, listing sessions if botmux is installed (`docs/integrations/engines.md` ("botmux")). The node must also be this version; manual hub.json edits require a hub restart and take effect on reconnect.
   It is now only a default: "Also Show botmux Sessions" in machine details (the web in the page header, iOS under "Engine") is stored per machine in settings (`botmux/<machine id>`) and wins once set (#2575).
+- `machines[].persona_started_sessions_only` (optional, off by default) limits the Agents list and node-backed History
+  to sessions Persona can identify as its own starts. Set it to `true` in the computer's entry under `machines`.
+  Restart the hub if `hub.json` holds the entry, or the owning manager if `manager.json` holds it. The setting takes
+  effect on reconnect with an updated manager and node. Set it to `false` or remove it and repeat the restart to
+  show discovered sessions again. Older sessions without a launch record may be hidden.
 - `machines[].herdr_autostart` (optional): false means this computer's node does not start herdr's server itself when herdr is not running; omitted means on
   (`docs/integrations/engines.md` ("When herdr is not running")). **Only a default**: once the user chooses per machine under **Settings › Machines › Engine**, that choice wins
   (stored in the hub's settings, `herdr_autostart/<machine id>`); later edits here do not affect machines already configured.
