@@ -169,7 +169,11 @@ func (n *Node) runtimeStartOn(ctx context.Context, h *runtimeConn, p runtimeStar
 	if p.Resume == "" && runtimeIDRe.MatchString(s.SessionID) {
 		n.recordAgyRuntimeStart(h, &s, p)
 		if !h.isDaemon() && s.StartError == "" {
-			n.recordRuntimeStart(h, &s, p)
+			transcript := row.Transcript
+			if !namesTranscript(s.SessionID, transcript) || n.transcriptPath(transcript) == "" {
+				transcript = ""
+			}
+			n.recordRuntimeStart(h, &s, p, transcript)
 			s.StartedByPersona = true
 		}
 	}
@@ -231,17 +235,24 @@ func (n *Node) recordAgyRuntimeStart(h *runtimeConn, s *proto.Session, p runtime
 
 // recordRuntimeStart remembers a new local companion session even when later runtime inventories omit its origin.
 // Only engine runtimes get an EngineRuntime binding, which also lets them resume an unlisted Agent without a transcript.
-func (n *Node) recordRuntimeStart(h *runtimeConn, s *proto.Session, p runtimeStartParams) {
+func (n *Node) recordRuntimeStart(h *runtimeConn, s *proto.Session, p runtimeStartParams, transcript string) {
 	if n.state == nil {
 		return
 	}
-	if _, ok := n.state.get(s.SessionID); ok {
+	if n.state.update(s.SessionID, func(st *sessionState) bool {
+		if transcript == "" || st.LaunchTranscript != "" {
+			return false
+		}
+		st.LaunchTranscript = transcript
+		n.state.indexStartAlias(s.SessionID, transcript)
+		return true
+	}) {
 		return
 	}
 	engine := engineRuntimes[h.id()]
 	n.state.put(s.SessionID, sessionState{
 		Launcher: cmp.Or(s.Launcher, p.Launcher), Cwd: cmp.Or(s.Cwd, p.Cwd), StartedAt: time.Now().UTC(),
-		EngineRuntime: engine, RemoteAgent: h.remoteAgent(),
+		EngineRuntime: engine, RemoteAgent: h.remoteAgent(), LaunchTranscript: transcript,
 	})
 }
 

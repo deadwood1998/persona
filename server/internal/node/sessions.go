@@ -904,11 +904,14 @@ func (n *Node) visibleSessions(list []proto.Session) []proto.Session {
 }
 
 func (n *Node) startedByPersona(row *proto.Session) bool {
+	if owned, known := n.state.launchOrigin(row.SessionID); known {
+		return owned
+	}
 	if row.StartedByPersona {
 		return true
 	}
-	_, ok := n.state.personaStart(row.SessionID)
-	return ok
+	transcript := n.runtimes.transcriptOf(row.SessionID)
+	return transcript != "" && n.state.ownsLaunch(transcript)
 }
 
 // revsChanged records the list's revs and returns those that differ from the last pushed. Callers hold n.mu.

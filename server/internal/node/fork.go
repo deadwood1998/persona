@@ -208,7 +208,7 @@ func (n *Node) forkOnRuntime(ctx context.Context, h *runtimeConn, source proto.S
 		if branch == nil {
 			branch = &proto.Session{SessionID: out.ID}
 		}
-		n.recordRuntimeStart(h, branch, runtimeStartParams{Cwd: source.Cwd, Launcher: source.Launcher})
+		n.recordRuntimeStart(h, branch, runtimeStartParams{Cwd: source.Cwd, Launcher: source.Launcher}, "")
 	}
 	if out.Session != nil {
 		if _, err := n.listStarted(h, *out.Session, ""); err != nil {

@@ -194,13 +194,11 @@ func (n *Node) claudeHistory(q sessionhistory.Query, ownedOnly bool) []sessionhi
 		if !validID(id) {
 			continue
 		}
-		if ownedOnly {
-			if _, ok := n.state.personaStart(id); !ok {
-				continue
-			}
+		if ownedOnly && !n.state.ownsLaunch(id) {
+			continue
 		}
 		st, err := os.Stat(p)
-		if err != nil || st.ModTime().UnixMilli() < q.Since.UnixMilli() || (st.Size() < 2048 && !forked[id]) {
+		if err != nil || st.ModTime().UnixMilli() < q.Since.UnixMilli() || (st.Size() < 2048 && !forked[id] && !ownedOnly) {
 			continue // a record last written before the window was not used in it
 		}
 		if isAssistantProject(filepath.Base(filepath.Dir(p)), own) {
@@ -269,10 +267,8 @@ func (n *Node) codexHistory(q sessionhistory.Query, ownedOnly bool) []sessionhis
 				continue
 			}
 			id := n.codexPublicID(home, thread)
-			if ownedOnly {
-				if _, ok := n.state.personaStart(id); !ok {
-					continue
-				}
+			if ownedOnly && !n.state.ownsLaunch(id) {
+				continue
 			}
 			if c, ok := newest[id]; ok && !st.ModTime().After(c.st.ModTime()) {
 				continue

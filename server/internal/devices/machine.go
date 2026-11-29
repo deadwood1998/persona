@@ -1189,7 +1189,17 @@ func (m *Machine) onRequest(ctx context.Context, method string, params json.RawM
 				return nil, err
 			}
 		}
-		return map[string]any{"sessions": out}, nil
+		answer := map[string]any{"sessions": out}
+		if store, ok := m.d.opts.Store.(interface {
+			OlderPersonaStarts(context.Context, string) ([]string, error)
+		}); ok && m.cfg.PersonaStartedSessionsOnly {
+			ids, err := store.OlderPersonaStarts(ctx, m.cfg.ID)
+			if err != nil {
+				return nil, err
+			}
+			answer["older_persona_starts"] = ids
+		}
+		return answer, nil
 	case "usage.features": // what this manager keeps of the usage a node meters (usage_projects.go)
 		// temp_dirs: a temporary folder by its path, resolved like any directory (#16827), not only as :temp.
 		return map[string]any{"dirs": true, "temp_dirs": true}, nil

@@ -823,13 +823,16 @@ func (n *Node) fetchState(ctx context.Context) bool {
 	ctx, cancel := context.WithTimeout(ctx, stateLoadTimeout)
 	defer cancel()
 	var res struct {
-		Sessions map[string]sessionState `json:"sessions"`
+		Sessions    map[string]sessionState `json:"sessions"`
+		OlderStarts []string                `json:"older_persona_starts"`
 	}
 	if err := n.peer.Call(ctx, "state.load", map[string]any{}, &res); err != nil {
 		n.logger.Printf("load state from hub: %v", err)
 		return false
 	}
 	n.state.merge(res.Sessions)
+	n.state.rememberOlderStarts(res.OlderStarts)
+	forgetOfflineScan()
 	n.flushSegmentInputs()
 	// What a launcher switch that outlived the last connection wrote since, over what the hub had (switch_share.go).
 	n.switches().receive(n)
