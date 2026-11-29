@@ -58,7 +58,8 @@ func (n *Node) sessionsHistory(ctx context.Context, raw json.RawMessage) (sessio
 	ownedOnly := n.personaStartedSessionsOnly.Load()
 	if ownedOnly {
 		if err := n.state.loaded(ctx); err != nil {
-			return sessionhistory.Answer{}, err
+			var empty sessionhistory.Answer
+			return empty, err
 		}
 	}
 	exclude := func(s *proto.Session) bool {
